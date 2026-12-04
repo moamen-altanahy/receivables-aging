@@ -186,7 +186,7 @@ async function openOrder(id) {
     '<button data-act="writeoff">شطب</button></div>' +
     '<textarea id="fnote" placeholder="ملاحظة على المتابعة (اختياري)"></textarea>' +
     '<div id="fhist" style="margin-top:10px">' + (d.followups.length ? d.followups.map(function (n) {
-      return '<div class="note"><b>' + esc(n.action_label) + "</b> — " + esc(n.note || "") + " <span class='muted'>" + esc(n.created_at.slice(0, 16).replace("T", " ")) + "</span></div>";
+      return '<div class="note"><b>' + esc(n.action_label) + "</b> — " + esc(n.note || "") + " <span class='muted' dir='ltr'>" + esc(n.created_at.slice(0, 16).replace("T", " ")) + "</span></div>";
     }).join("") : '<p class="muted">لا متابعات مسجّلة على هذه الفاتورة.</p>') + "</div>";
   Array.prototype.forEach.call(el.querySelectorAll(".acts button"), function (b) {
     b.onclick = async function () {
