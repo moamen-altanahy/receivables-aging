@@ -1,9 +1,11 @@
 """FastAPI app: receivables aging and follow-up priorities over a real order register."""
+import csv
+import io
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import logic
@@ -59,6 +61,33 @@ def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", l
         "rows": report["rows"][: max(1, min(limit, 200))],
         "open_total": len(report["rows"]),
     }
+
+
+def _csv_response(rows, name, columns=None):
+    cols = columns or []
+    for r in rows:
+        for k in r:
+            if k not in cols and not isinstance(r[k], (dict, list)):
+                cols.append(k)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(cols)
+    for r in rows:
+        w.writerow([r.get(c, "") for c in cols])
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+
+@app.get("/api/aging.csv")
+def aging_csv(as_of: str = "", terms: int = 30, state: str = "", status: str = ""):
+    as_of_date = logic.parse_date(as_of) if as_of else default_as_of()
+    orders = db().query("SELECT * FROM orders ORDER BY purchase_date")
+    if state:
+        orders = [o for o in orders if o["customer_state"] == state]
+    if status:
+        orders = [o for o in orders if o["status"] == status]
+    report = logic.aging_report(orders, as_of_date, terms)
+    return _csv_response(report["rows"], "aging-%s.csv" % report["as_of"])
 
 
 @app.get("/api/orders")

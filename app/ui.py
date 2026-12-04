@@ -85,6 +85,7 @@ PAGE = """<!doctype html>
       <option value="canceled">ملغاة</option>
       <option value="unavailable">غير متاحة</option>
     </select>
+    <button class="ghost" type="button" id="dl">تنزيل التقرير (CSV)</button>
   </div>
 
   <div class="tabs">
@@ -110,6 +111,7 @@ PAGE = """<!doctype html>
   البيانات: <span id="src">…</span><br>
   تاريخ الفاتورة = تاريخ الشراء في البيانات، وتاريخ الاستحقاق = تاريخ الفاتورة + مهلة السداد، والتسوية = تاريخ التسليم. الأولوية = المبلغ × أيام التأخر.
 </footer>
+<script>document.getElementById("dl").onclick=function(){var p=new URLSearchParams({as_of:document.getElementById("asof").value,terms:document.getElementById("terms").value,state:document.getElementById("state").value,status:document.getElementById("status").value});location.href="/api/aging.csv?"+p.toString();};</script>
 <div id="toast"><div></div></div>
 <script>
 var state = { asof: "", terms: 30, state: "", status: "", tab: "aging" };
