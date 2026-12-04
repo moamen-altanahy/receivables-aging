@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+aging.db
+.vercel
+.env
+.pytest_cache/
