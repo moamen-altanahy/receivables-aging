@@ -1,0 +1,118 @@
+"""FastAPI app: receivables aging and follow-up priorities over a real order register."""
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+
+from . import logic
+from .db import Database, init_db
+from .ui import PAGE
+
+app = FastAPI(title="أعمار الفواتير وأولويات التحصيل", docs_url="/docs", redoc_url=None)
+_db = None
+
+
+def db():
+    global _db
+    if _db is None:
+        _db = Database()
+        init_db(_db)
+    return _db
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return PAGE
+
+
+@app.get("/api/health")
+def health():
+    row = db().query("SELECT COUNT(*) AS n, MIN(purchase_date) AS first_day, MAX(purchase_date) AS last_day,"
+                     " SUM(amount) AS total FROM orders")[0]
+    return {"status": "ok", "orders": int(row["n"]), "first_day": row["first_day"],
+            "last_day": row["last_day"], "total": round(float(row["total"] or 0), 2)}
+
+
+def default_as_of():
+    row = db().query("SELECT MAX(purchase_date) AS last_day FROM orders")[0]
+    last = logic.parse_date(row["last_day"])
+    return last + timedelta(days=1)
+
+
+@app.get("/api/aging")
+def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", limit: int = 50):
+    as_of_date = logic.parse_date(as_of) if as_of else default_as_of()
+    orders = db().query("SELECT * FROM orders ORDER BY purchase_date")
+    if state:
+        orders = [o for o in orders if o["customer_state"] == state]
+    if status:
+        orders = [o for o in orders if o["status"] == status]
+    report = logic.aging_report(orders, as_of_date, terms)
+    return {
+        "as_of": report["as_of"],
+        "terms_days": report["terms_days"],
+        "summary": report["summary"],
+        "buckets": report["buckets"],
+        "states": logic.state_summary(report["rows"])[:12],
+        "rows": report["rows"][: max(1, min(limit, 200))],
+        "open_total": len(report["rows"]),
+    }
+
+
+@app.get("/api/orders")
+def search_orders(q: str = "", limit: int = 20):
+    rows = db().query("SELECT * FROM orders WHERE order_id LIKE ? ORDER BY purchase_date DESC LIMIT ?",
+                      ("%" + q.strip() + "%", max(1, min(limit, 100))))
+    return {"rows": rows}
+
+
+@app.get("/api/states")
+def states():
+    rows = db().query("SELECT customer_state AS state, COUNT(*) AS n FROM orders GROUP BY customer_state ORDER BY n DESC")
+    return {"rows": rows}
+
+
+@app.get("/api/order/{order_id}")
+def one_order(order_id: str, as_of: str = "", terms: int = 30):
+    rows = db().query("SELECT * FROM orders WHERE order_id = ?", (order_id,))
+    if not rows:
+        raise HTTPException(status_code=404, detail="فاتورة غير موجودة")
+    as_of_date = logic.parse_date(as_of) if as_of else default_as_of()
+    aged = logic.age_order(rows[0], as_of_date, terms)
+    notes = db().query("SELECT * FROM followups WHERE order_id = ? ORDER BY created_at DESC", (order_id,))
+    for n in notes:
+        n["action_label"] = logic.ACTION_LABELS.get(n["action"], n["action"])
+    return {"order": aged, "followups": notes}
+
+
+class FollowupIn(BaseModel):
+    order_id: str
+    action: str
+    note: str = ""
+
+
+@app.post("/api/followups")
+def create_followup(payload: FollowupIn):
+    data = payload.model_dump()
+    result = logic.validate_followup(data)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["errors"])
+    row = db().query("SELECT order_id FROM orders WHERE order_id = ?", (data["order_id"],))
+    if not row:
+        raise HTTPException(status_code=404, detail="فاتورة غير موجودة")
+    fid = uuid.uuid4().hex[:16]
+    db().execute("INSERT INTO followups (id, order_id, action, note, created_at) VALUES (?, ?, ?, ?, ?)",
+                 (fid, data["order_id"], result["action"], result["note"],
+                  datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    return {"ok": True, "id": fid}
+
+
+@app.get("/api/followups")
+def followups():
+    rows = db().query("SELECT f.*, o.amount, o.customer_state FROM followups f LEFT JOIN orders o"
+                      " ON o.order_id = f.order_id ORDER BY f.created_at DESC LIMIT 100")
+    for r in rows:
+        r["action_label"] = logic.ACTION_LABELS.get(r["action"], r["action"])
+    return {"rows": rows}

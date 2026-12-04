@@ -1,0 +1,87 @@
+"""Tiny database layer: Postgres in production, SQLite for local dev and tests.
+
+The same SQL is written with `?` placeholders; on Postgres they are rewritten to `%s`.
+Every query returns plain dicts so the logic layer never touches a driver object.
+"""
+import os
+import sqlite3
+
+
+class Database:
+    def __init__(self, url=None, sqlite_path=None):
+        self.url = url if url is not None else os.environ.get("DATABASE_URL", "")
+        self.pg = self.url.startswith(("postgres://", "postgresql://"))
+        self.sqlite_path = sqlite_path or os.environ.get("SQLITE_PATH", "aging.db")
+
+    def _connect(self):
+        if self.pg:
+            import psycopg
+            from psycopg.rows import dict_row
+
+            return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=15)
+        con = sqlite3.connect(self.sqlite_path)
+        con.row_factory = sqlite3.Row
+        return con
+
+    def _sql(self, sql):
+        return sql.replace("?", "%s") if self.pg else sql
+
+    def query(self, sql, params=()):
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            cur.execute(self._sql(sql), params)
+            return [dict(row) for row in cur.fetchall()]
+        finally:
+            con.close()
+
+    def execute(self, sql, params=()):
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            cur.execute(self._sql(sql), params)
+            con.commit()
+        finally:
+            con.close()
+
+    def executemany(self, sql, rows):
+        rows = list(rows)
+        if not rows:
+            return
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            cur.executemany(self._sql(sql), rows)
+            con.commit()
+        finally:
+            con.close()
+
+
+SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS orders (
+        order_id TEXT PRIMARY KEY,
+        customer_state TEXT,
+        customer_city TEXT,
+        status TEXT,
+        payment_type TEXT,
+        purchase_date TEXT NOT NULL,
+        delivered_date TEXT,
+        estimated_date TEXT,
+        items INTEGER,
+        price REAL NOT NULL,
+        freight REAL NOT NULL,
+        amount REAL NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS followups (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL
+    )""",
+]
+
+
+def init_db(db):
+    for statement in SCHEMA:
+        db.execute(statement)
