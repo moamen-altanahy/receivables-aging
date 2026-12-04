@@ -68,9 +68,9 @@ SCHEMA = [
         delivered_date TEXT,
         estimated_date TEXT,
         items INTEGER,
-        price REAL NOT NULL,
-        freight REAL NOT NULL,
-        amount REAL NOT NULL
+        price DECIMAL(12,2) NOT NULL,
+        freight DECIMAL(12,2) NOT NULL,
+        amount DECIMAL(12,2) NOT NULL
     )""",
     """CREATE TABLE IF NOT EXISTS followups (
         id TEXT PRIMARY KEY,
