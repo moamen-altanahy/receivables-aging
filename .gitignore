@@ -4,3 +4,4 @@ aging.db
 .vercel
 .env
 .pytest_cache/
+.env*
