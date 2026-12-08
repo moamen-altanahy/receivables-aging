@@ -2,17 +2,23 @@
 import csv
 import io
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import logic
+from . import hardening
 from .db import Database, init_db
 from .ui import PAGE
+from fastapi.middleware.gzip import GZipMiddleware
 
 app = FastAPI(title="أعمار الفواتير وأولويات التحصيل", docs_url="/docs", redoc_url=None)
+
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/followups",))
+app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None
 
 
@@ -39,12 +45,15 @@ def health():
 
 def default_as_of():
     row = db().query("SELECT MAX(purchase_date) AS last_day FROM orders")[0]
+    # an empty table used to raise here and turn the whole report into a 500
+    if not row or not row["last_day"]:
+        return date.today()
     last = logic.parse_date(row["last_day"])
     return last + timedelta(days=1)
 
 
 @app.get("/api/aging")
-def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", limit: int = 50):
+def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", limit: int = 50, section: str = ""):
     as_of_date = logic.parse_date(as_of) if as_of else default_as_of()
     orders = db().query("SELECT * FROM orders ORDER BY purchase_date")
     if state:
@@ -52,7 +61,7 @@ def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", l
     if status:
         orders = [o for o in orders if o["status"] == status]
     report = logic.aging_report(orders, as_of_date, terms)
-    return {
+    payload = {
         "as_of": report["as_of"],
         "terms_days": report["terms_days"],
         "summary": report["summary"],
@@ -61,6 +70,10 @@ def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", l
         "rows": report["rows"][: max(1, min(limit, 200))],
         "open_total": len(report["rows"]),
     }
+    try:
+        return hardening.pick_section(payload, section)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 def _csv_response(rows, name, columns=None):
