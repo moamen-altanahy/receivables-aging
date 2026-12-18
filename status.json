@@ -1,26 +1,26 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T11:17:56.101651+00:00",
-  "commit": "2789cc84a14c6f9ea181ca6c174be75697c01a5c",
+  "generatedAt": "2026-12-18T11:48:03.457677+00:00",
+  "commit": "d6be92316784eff9f7cf06964410638d37026b69",
   "branch": "main",
-  "runId": "50284035992",
-  "runUrl": "https://github.com/moamen-altanahy/receivables-aging/actions/runs/50284035992",
+  "runId": "50288745424",
+  "runUrl": "https://github.com/moamen-altanahy/receivables-aging/actions/runs/50288745424",
   "tests": {
     "unit": 15,
     "integration": 0,
-    "e2e": 15,
-    "total": 30,
-    "passed": 30,
-    "failed": 2
+    "e2e": 16,
+    "total": 31,
+    "passed": 31,
+    "failed": 1
   },
   "coverage": {
-    "statements": 69.6,
-    "branches": 69.6,
-    "functions": 69.6,
-    "lines": 69.6
+    "statements": 68.6,
+    "branches": 68.6,
+    "functions": 68.6,
+    "lines": 68.6
   },
   "load": {
-    "p95Ms": 131.3,
+    "p95Ms": 92.6,
     "requests": 300,
     "errors": 0
   },
