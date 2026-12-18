@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from . import logic
 from . import hardening
+from . import portfolio_kit
 from .db import Database, init_db
 from .ui import PAGE
 from fastapi.middleware.gzip import GZipMiddleware
@@ -18,6 +19,8 @@ app = FastAPI(title="أعمار الفواتير وأولويات التحصيل
 
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/followups",))
+# JSON logs, the /status page, the error sink and the audit log
+portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), app_name='receivables-aging', name_ar='أعمار الفواتير وأولويات التحصيل', status_path='/api/status')
 app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None
 
