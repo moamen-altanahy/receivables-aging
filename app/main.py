@@ -38,10 +38,28 @@ def index():
     return PAGE
 
 
-@app.get("/api/health")
-def health():
+# The counts below are a full scan of 54,011 orders, so they are cached for a minute:
+# a health check must measure the service, not the size of the register.
+_HEALTH = {"at": 0.0, "row": None}
+
+
+def _health_counts():
+    import time as _time
+
+    now = _time.time()
+    if _HEALTH["row"] is not None and now - _HEALTH["at"] < 60:
+        return _HEALTH["row"]
     row = db().query("SELECT COUNT(*) AS n, MIN(purchase_date) AS first_day, MAX(purchase_date) AS last_day,"
                      " SUM(amount) AS total FROM orders")[0]
+    _HEALTH.update({"at": now, "row": row})
+    return row
+
+
+@app.get("/api/health")
+def health():
+    # A cheap liveness query first, so a dead database still fails fast and loudly.
+    db().query("SELECT 1")
+    row = _health_counts()
     return {"status": "ok", "orders": int(row["n"]), "first_day": row["first_day"],
             "last_day": row["last_day"], "total": round(float(row["total"] or 0), 2)}
 
