@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+# writes need the admin token, exactly as in production
+AUTH = {"Authorization": "Bearer test-admin-token"}
 
 
 def test_health_answers_with_headers():
@@ -39,5 +41,5 @@ def test_aging_rows_stay_capped():
 
 
 def test_write_budget_answers_429():
-    codes = [client.post("/api/followups", json={"order_id": "x", "note": "n%d" % i}).status_code for i in range(21)]
+    codes = [client.post("/api/followups", json={"order_id": "x", "note": "n%d" % i}, headers=AUTH).status_code for i in range(21)]
     assert codes[-1] == 429
