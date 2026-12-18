@@ -21,8 +21,8 @@ app = FastAPI(title="أعمار الفواتير وأولويات التحصيل
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/followups",))
 # JSON logs, the /status page, the error sink and the audit log
-portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), app_name='receivables-aging', name_ar='أعمار الفواتير وأولويات التحصيل', status_path='/api/status')
-demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=portfolio_kit.audit, app_name='receivables-aging')
+portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), execute=lambda sql, params=(): db().execute(sql, params), app_name='receivables-aging', name_ar='أعمار الفواتير وأولويات التحصيل', status_path='/api/status')
+demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=lambda q, **kw: portfolio_kit.audit(lambda sql, p=(): db().execute(sql, p), **kw), app_name='receivables-aging')
 app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None
 
