@@ -93,7 +93,7 @@ def main():
     return 0
 
 
-ENDPOINTS = [('/api/aging', 'the aging buckets'), ('/api/priority', 'the ranked collection list')]
+ENDPOINTS = [('/api/aging', 'the aging buckets'), ('/api/orders', 'the invoice register'), ('/api/states', 'the bucket boundaries')]
 
 if __name__ == "__main__":
     sys.exit(main())
