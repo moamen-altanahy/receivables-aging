@@ -1,49 +1,74 @@
-# Architecture — Receivables aging and collection priorities
+# Architecture — Receivables Aging and Collection Priorities
 
-**Live.** <https://receivables-aging.vercel.app> · **Status.** <https://receivables-aging.vercel.app/status> · **Health.** <https://receivables-aging.vercel.app/api/health> ·
-**API docs.** <https://receivables-aging.vercel.app/docs>
+**What it is.** An aging workbench over a real invoice register: 54,011 Olist marketplace orders from
+2018. Each invoice is aged against payment terms you choose, bucketed by days overdue, and ranked by a
+collection priority of amount × days overdue, so the invoice worth chasing first is at the top. A
+follow-up you record (call, reminder, hold, collected, write-off) is saved against the invoice.
+
+**Live.** https://receivables-aging.vercel.app · **API docs.** https://receivables-aging.vercel.app/docs ·
+**Health.** https://receivables-aging.vercel.app/api/health · **Status.** https://receivables-aging.vercel.app/status ·
+**Code.** https://github.com/moamen-altanahy/receivables-aging
 
 ## Components
 
 | Layer | Technology | Why |
 | --- | --- | --- |
-| API | FastAPI on a Vercel Python function | one deploy unit, typed routes, OpenAPI for free |
-| Database | PostgreSQL (`psycopg`) | the reports are SQL aggregates over the whole register, not sums in Python |
-| Cache | in-process, per report | repeated report reads in one warm instance reuse the computed payload |
-| Frontend | one HTML page served by the API | no second deploy to keep in sync |
-| Hosting | Vercel | the repository is the deployment |
+| API | FastAPI on Python 3.11 (`app/main.py`) | a small surface with OpenAPI, next to the rules it serves |
+| Aging rules | `app/logic.py`, no HTTP and no database | buckets, priority, terms and validation are testable without a server |
+| Data | `app/db.py`: Postgres in production, SQLite in tests, one `?`-placeholder dialect | the suite runs on a laptop with nothing installed |
+| Hardening | `app/hardening.py`: request id, timing, security headers, gzip, one JSON error shape, write budget | applied to every route once |
+| Status and health | `app/portfolio_kit.py`: `/status`, `/api/health`, `/api/errors`, `/api/errors/summary` | the numbers page is part of the app |
+| UI | server-rendered HTML from `app/ui.py`, Arabic RTL | one deploy unit, works on a phone |
+| Hosting | Vercel Python runtime; Neon Postgres through `DATABASE_URL` | the repo is the deployment; the database outlives it |
 
-## Request path
+## The aging model
 
-Browser → Vercel → `api/index.py` → FastAPI → PostgreSQL.
+```
+invoice date = order purchase date      (from the dataset)
+due date     = invoice date + terms     (15, 30, 45 or 60 days, chosen in the UI)
+settled      = delivered on or before the as-of date
+overdue days = as-of date - due date    (open invoices only)
+bucket       = current | 1-30 | 31-60 | 61-90 | 90+
+priority     = amount × overdue days
+```
 
-In order: request id and timing (`app/hardening.py`) → security headers → access-log line
-(`app/portfolio_kit.py`) → write rate limit → route → SQL → JSON. Every error carries the request id.
-Writes also append a row to `audit_log`; browser errors land in `error_events`.
+The dataset has no invoice due dates and no payment dates, so the model states what it uses: purchase
+date as the invoice date, delivery as the settlement event, terms as the user's input. No amount is
+invented; every value is an order value from the source.
 
 ## Data model
 
 | Table | Carries |
 | --- | --- |
-| `orders` | the invoice register, one row per order |
-| `followups` | the collection follow-ups recorded per invoice |
-| `audit_log` | who changed what, when, under which request id |
-| `error_events` | browser and server errors, with the request id |
+| `orders` | one row per order: purchase and delivery dates, customer state, status, amount, items |
+| `followups` | one row per follow-up: the order, the action (call, reminder, hold, collected, write-off), the note, when it was recorded |
+| `audit_log` | every follow-up written, with actor and request id |
+| `error_events` | browser and server errors with the request id |
+
+Invariants: a follow-up must name a real order and a known action; the aging and the priority are
+computed at read time from the orders and the chosen terms, never stored, so changing the terms
+re-ages the whole book; the CSV export and the table come from the same function.
+
+## Routes
+
+- `GET /` the app; `GET /api/health`; `GET /status`; `GET /status.json`
+- `GET /api/aging` (buckets, priority list, KPIs), `GET /api/aging.csv`
+- `GET /api/orders`, `GET /api/states`, `GET /api/order/{order_id}`
+- `GET /api/followups`, `POST /api/followups`
+- `POST /api/errors`, `GET /api/errors/summary`
+- guided demo: `GET /demo`, `GET /demo/refuse`, `POST /demo/write`, `GET /demo/audit`, `GET /demo/limited`
 
 ## Where the numbers on the status page come from
 
-| Number | Source |
-| --- | --- |
-| test count | `junit.xml` from pytest, read by `scripts/status_report.py` |
-| coverage | `coverage.json` from `coverage run -m pytest` |
-| last CI run | `GITHUB_RUN_ID`, `GITHUB_SHA` and `GITHUB_REF_NAME` of the run that wrote `status.json` |
-| response time | `scripts/load-test.mjs` (p95) and the live database round trip on `/api/status` |
-| health | a live query against PostgreSQL on every `/api/health` call |
-| errors | `error_events` rows in the last 24 hours |
+`.github/workflows/ci.yml` starts Postgres 16, loads the seed, runs the suite with coverage, starts the
+app, runs `tests/e2e.py`, `scripts/load-test.mjs` (300 requests, concurrency 15, p95 budget 2000 ms) and
+`scripts/backup-restore-drill.mjs`, then `scripts/status_report.py` writes `status.json`. The app serves
+it at `/status.json` and renders `/status`; CI commits the file back to `main`.
 
 ## Known limits
 
-- The rate limiter counts per warm serverless instance, not globally.
-- No managed database backups on the free tier: the restore drill in CI plus a `pg_dump` export is
-  the backup story.
-- Cold starts add roughly a second to the first request after idle.
+- No staging deployment with its own database.
+- The write budget is in process memory, so each serverless instance counts on its own.
+- Cold start on the free plan.
+- The model ages by delivery date because the dataset has no payment date; a real register would use the
+  payment date, and the assumption is stated on the page.
