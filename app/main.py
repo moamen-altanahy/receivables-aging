@@ -62,8 +62,24 @@ def health():
     # A cheap liveness query first, so a dead database still fails fast and loudly.
     db().query("SELECT 1")
     row = _health_counts()
+    engine, host = _engine()
     return {"status": "ok", "orders": int(row["n"]), "first_day": row["first_day"],
-            "last_day": row["last_day"], "total": round(float(row["total"] or 0), 2)}
+            "last_day": row["last_day"], "total": round(float(row["total"] or 0), 2),
+            "database_engine": engine, "database_host": host}
+
+
+def _engine():
+    """Name the engine and host the report actually reads, so a fallback cannot pass as Postgres."""
+    import os as _os
+    from urllib.parse import urlparse
+
+    handle = db()
+    if getattr(handle, "pg", False):
+        try:
+            return "postgres", (urlparse(handle.url).hostname or "")
+        except Exception:
+            return "postgres", ""
+    return "sqlite", _os.path.basename(getattr(handle, "sqlite_path", "") or "")
 
 
 def default_as_of():

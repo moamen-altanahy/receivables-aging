@@ -65,3 +65,18 @@ def test_a_write_with_the_token_leaves_an_audit_row(client):
     assert newest["entity"] == "followups"
     assert newest["request_id"], "the row must carry the request id it was written under"
     assert "ip" in newest, "the row must record where the write came from"
+
+
+def test_every_response_carries_a_content_security_policy(client):
+    r = client.get("/api/health")
+    policy = r.headers.get("content-security-policy", "")
+    assert "default-src 'self'" in policy, policy
+    assert "frame-ancestors 'none'" in policy, policy
+
+
+def test_health_names_the_database_it_reads(client):
+    body = client.get("/api/health").json()
+    assert body["database_engine"] in ("postgres", "sqlite")
+    assert "database_host" in body, body
+    if body["database_engine"] == "sqlite":
+        assert body["database_host"].endswith(".db"), body

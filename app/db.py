@@ -94,6 +94,10 @@ SCHEMA = [
         note TEXT,
         created_at TEXT NOT NULL
     )""",
+    """CREATE INDEX IF NOT EXISTS orders_purchase_date_idx ON orders (purchase_date)""",
+    """CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status)""",
+    """CREATE INDEX IF NOT EXISTS orders_state_idx ON orders (customer_state)""",
+    """CREATE INDEX IF NOT EXISTS followups_order_idx ON followups (order_id)""",
 ]
 
 
