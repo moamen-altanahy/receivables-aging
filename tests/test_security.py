@@ -80,3 +80,9 @@ def test_health_names_the_database_it_reads(client):
     assert "database_host" in body, body
     if body["database_engine"] == "sqlite":
         assert body["database_host"].endswith(".db"), body
+
+
+def test_health_reports_the_commit_this_build_runs(client, monkeypatch):
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "0123456789abcdef0123456789abcdef01234567")
+    body = client.get("/api/health").json()
+    assert body.get("commit") == "0123456789abcdef0123456789abcdef01234567", body
