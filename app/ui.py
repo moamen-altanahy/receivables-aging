@@ -255,7 +255,7 @@ load();
 # In-app changelog badge shown in the running product.
 UPGRADE_BADGE = r'''<style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
-var CFG = {"title": "What changed in this app", "sub": "Upgraded on four axes. Everything below is running in the app you are looking at.", "tests": "9 → 15", "axes": [{"title": "Error handling", "points": ["An empty orders table used to break the whole report with a 500; the default report date now falls back to today and the page loads.", "Every response carries X-Request-ID, and a request that brings its own id gets it back.", "An unknown ?section= is a 400 that lists the sections that exist."]}, {"title": "Permissions and security", "points": ["Security headers on every response: nosniff, frame-deny, referrer-policy, permissions-policy, HSTS.", "Writing a follow-up is limited to 20 an hour per client; the next one answers 429 with Retry-After."]}, {"title": "Performance with larger data", "points": ["?section= returns one part of the response instead of building all of it.", "Responses over 600 bytes are gzipped.", "The open-item list stays capped and reports the true total."]}, {"title": "Reliable tests", "points": ["The suite grew from 9 to 15: the headers, the request id echo, the section 400, the row cap, the 429, and the empty-table case that used to crash."]}], "meta": "Checked on the live URL after the deploy."};
+var CFG = {"title": "What changed in this app", "sub": "Upgraded on four axes. Everything below is running in the app you are looking at.", "axes": [{"title": "Error handling", "points": ["An empty orders table used to break the whole report with a 500; the default report date now falls back to today and the page loads.", "Every response carries X-Request-ID, and a request that brings its own id gets it back.", "An unknown ?section= is a 400 that lists the sections that exist."]}, {"title": "Permissions and security", "points": ["Security headers on every response: nosniff, frame-deny, referrer-policy, permissions-policy, HSTS.", "Writing a follow-up is limited to 20 an hour per client; the next one answers 429 with Retry-After."]}, {"title": "Performance with larger data", "points": ["?section= returns one part of the response instead of building all of it.", "Responses over 600 bytes are gzipped.", "The open-item list stays capped and reports the true total."]}, {"title": "Reliable tests", "points": ["The health contract, the headers, the request id echo, the validation cases and the rate limit are covered by tests that run on every push; the count on the badge is read from the status endpoint, never typed."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');
 host.setAttribute('data-upgrade-badge','1');
 host.style.cssText = 'position:fixed;z-index:2147483000;inset-inline-start:12px;bottom:12px;';
@@ -281,7 +281,15 @@ var style = document.createElement('style'); style.textContent = css;
 var btn = document.createElement('button');
 btn.className='pill'; btn.type='button';
 btn.setAttribute('aria-haspopup','dialog');
-btn.innerHTML = '<span class="dot"></span>v2 &middot; '+CFG.tests+' tests &middot; what changed';
+btn.innerHTML = '<span class="dot"></span>v3 &middot; <span id="testcount">tests</span> &middot; what changed';
+// the count comes from the status endpoint, which CI writes from the real run: a typed number is how
+// a badge ends up disagreeing with the app, the repo and a CV
+fetch('/api/status', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+  var t = (d && d.tests && d.tests.total) || (d && d.ci && d.ci.tests && d.ci.tests.total);
+  // the badge lives in this component's shadow root, so document.getElementById cannot see it
+  var el = btn.querySelector('#testcount');
+  if (el && typeof t === 'number') el.textContent = t + ' tests';
+}).catch(function(){});
 var wrap = document.createElement('div'); wrap.className='wrap';
 var panel = document.createElement('div'); panel.className='panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true');
 var axes = CFG.axes.map(function(a){ return '<div class="axis"><b>'+a.title+'</b><ul>'+a.points.map(function(p){return '<li>'+p+'</li>';}).join('')+'</ul></div>'; }).join('');
