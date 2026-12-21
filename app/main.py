@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from . import logic
@@ -59,9 +59,14 @@ def _health_counts():
 
 @app.get("/api/health")
 def health():
-    # A cheap liveness query first, so a dead database still fails fast and loudly.
-    db().query("SELECT 1")
-    row = _health_counts()
+    # A cheap liveness query first, so a dead database still fails fast and loudly: the health
+    # check has to open a connection, not describe one.
+    try:
+        db().query("SELECT 1")
+        row = _health_counts()
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"status": "degraded", "database_engine": None,
+                             "error": str(exc)[:200]}, status_code=503)
     engine, host = _engine()
     return {"status": "ok", "orders": int(row["n"]), "first_day": row["first_day"],
             "last_day": row["last_day"], "total": round(float(row["total"] or 0), 2),
