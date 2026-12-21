@@ -96,10 +96,10 @@ PAGE = """<!doctype html>
   <div id="tab-aging">
     <section class="grid" id="kpis"></section>
     <h2>شرائح الأعمار</h2>
-    <div class="buckets" id="buckets"></div>
+    <div class="buckets" id="buckets"><div class="bucket"><div class="l">جارٍ تحميل الشرائح…</div><div class="a">—</div></div></div>
     <h2>أولويات التحصيل</h2>
     <div id="detail" class="panel hide"></div>
-    <div class="scroll"><table id="tbl"></table></div>
+    <div class="scroll"><table id="tbl"><tbody><tr><td colspan="7" class="muted">جارٍ تحميل الفواتير…</td></tr></tbody></table></div>
     <p class="muted" id="hint"></p>
   </div>
 
@@ -135,7 +135,18 @@ function bucketTag(r) {
 }
 
 async function load() {
-  var d = await (await fetch("/api/aging?" + qs())).json();
+  // a cold start is slow and an empty box looks like "no invoices": say what is happening first
+  document.querySelector("#buckets").innerHTML = '<div class="bucket"><div class="l">جارٍ تحميل الشرائح…</div><div class="a">—</div></div>';
+  document.querySelector("#tbl").innerHTML = '<tbody><tr><td colspan="7" class="muted">جارٍ تحميل الفواتير…</td></tr></tbody>';
+  var d;
+  try {
+    d = await (await fetch("/api/aging?" + qs())).json();
+  } catch (e) {
+    document.querySelector("#buckets").innerHTML = '<div class="bucket"><div class="l">تعذّر تحميل الشرائح</div><div class="a">—</div></div>';
+    document.querySelector("#tbl").innerHTML = '<tbody><tr><td colspan="7" class="muted">تعذّر تحميل الفواتير، أعد المحاولة.</td></tr></tbody>';
+    document.querySelector("#hint").textContent = "لم يصل رد من الخادم.";
+    return;
+  }
   var s = d.summary;
   document.querySelector("#kpis").innerHTML = [
     ["فواتير مفتوحة", fmt(s.open), "من " + fmt(s.orders) + " فاتورة"],
