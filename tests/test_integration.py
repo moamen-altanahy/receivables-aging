@@ -33,7 +33,9 @@ def test_health_reports_the_real_engine(client):
 def test_a_data_endpoint_answers_from_postgres(client):
     r = client.get("/api/aging")
     assert r.status_code == 200, r.status_code
-    assert len(r.content) > 100, len(r.content)
+    body = r.json()
+    assert {"as_of", "summary"} <= set(body), body
+    assert isinstance(body["summary"], dict), body["summary"]
 
 
 @needs_pg
