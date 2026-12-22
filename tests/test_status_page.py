@@ -80,3 +80,57 @@ def test_no_typed_test_count_survives_in_the_page(client):
     assert "fetch('/api/status'" in html, "the badge does not read the count from the status endpoint"
     assert "testcount" in html, "the badge has no element for the measured count"
 
+
+
+def test_the_performance_section_quotes_the_number_the_status_file_carries(client):
+    """One number, one source: the p95 in the section is the p95 in status.json.
+
+    The page used to headline the live server sample (a handful of requests since the instance
+    started) while status.json carried the CI load test's p95 over 300. Two numbers, both true, read
+    as a contradiction. The headline is now the CI number and the live sample is labelled as such.
+    """
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed here; CI runs this")
+
+    import json
+
+    payload = json.loads(client.get("/api/status").text)
+    payload["ci"] = dict(payload.get("ci") or {}, load={"p95Ms": 159.8, "p50Ms": 88.1, "requests": 300,
+                                                       "concurrency": 15, "errors": 0})
+    payload["perf"] = {"server": {"requests": 2, "p50Ms": 400.0, "p95Ms": 635.5, "window": 500,
+                                  "errors": 0, "measuredBy": "the app itself, per instance"}}
+    work = Path(tempfile.mkdtemp(prefix="status-perf-"))
+    page, data = work / "page.html", work / "payload.json"
+    page.write_text(client.get("/status").text, encoding="utf-8")
+    data.write_text(json.dumps(payload), encoding="utf-8")
+
+    result = subprocess.run([node, str(Path(__file__).parent / "status_page_harness.mjs"), str(page), str(data)],
+                            capture_output=True, text=True)
+    out = json.loads(result.stdout.strip().splitlines()[-1])
+    assert out["ok"], out
+    section = out["texts"][4]
+    assert "159.8" in section, section
+    assert "concurrency 15" in section, section
+    assert "635.5" in section and "since this instance started" in section, section
+    assert "concurrency 0" not in section, section
+
+
+def test_a_missing_concurrency_is_not_printed_as_zero(client):
+    import json
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed here; CI runs this")
+
+    payload = json.loads(client.get("/api/status").text)
+    payload["ci"] = dict(payload.get("ci") or {}, load={"p95Ms": 150.0, "requests": 300, "errors": 0})
+    work = Path(tempfile.mkdtemp(prefix="status-noconc-"))
+    page, data = work / "page.html", work / "payload.json"
+    page.write_text(client.get("/status").text, encoding="utf-8")
+    data.write_text(json.dumps(payload), encoding="utf-8")
+    result = subprocess.run([node, str(Path(__file__).parent / "status_page_harness.mjs"), str(page), str(data)],
+                            capture_output=True, text=True)
+    out = json.loads(result.stdout.strip().splitlines()[-1])
+    assert out["ok"], out
+    assert "concurrency 0" not in out["texts"][4], out["texts"][4]
