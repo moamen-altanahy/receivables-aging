@@ -29,5 +29,11 @@
     "kind": "recording",
     "value": "a short walkthrough recording and a written case study",
     "url": "/demo/video"
+  },
+  "staging": {
+    "status": "verified",
+    "value": "a staging deployment of its own on its own Postgres (ep-round-queen-aq3acyc5, not the production host), running the staging branch",
+    "url": "https://receivables-aging-staging.vercel.app",
+    "evidence": "https://receivables-aging-staging.vercel.app/api/health"
   }
 }
