@@ -12,6 +12,7 @@ from . import logic
 from . import hardening
 from . import demo
 from . import portfolio_kit
+from . import perf
 from .db import Database, init_db
 from .ui import PAGE
 from fastapi.middleware.gzip import GZipMiddleware
@@ -21,9 +22,11 @@ app = FastAPI(title="أعمار الفواتير وأولويات التحصيل
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/followups",))
 # JSON logs, the /status page, the error sink and the audit log
-portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), execute=lambda sql, params=(): db().execute(sql, params), app_name='receivables-aging', name_ar='أعمار الفواتير وأولويات التحصيل', status_path='/api/status')
+portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), execute=lambda sql, params=(): db().execute(sql, params), app_name='receivables-aging', name_ar='أعمار الفواتير وأولويات التحصيل', status_path='/api/status', perf=perf.report)
 demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=lambda q, **kw: portfolio_kit.audit(lambda sql, p=(): db().execute(sql, p), **kw), app_name='receivables-aging', transaction=lambda: db().transaction())
 app.add_middleware(GZipMiddleware, minimum_size=600)
+# times every /api request in this process, so /api/status can publish a p95 the app measured
+app.add_middleware(perf.TimingMiddleware)
 _db = None
 
 
@@ -97,14 +100,30 @@ def default_as_of():
     return last + timedelta(days=1)
 
 
+def _orders_query(state: str = "", status: str = ""):
+    """The orders query with the filters in SQL, where an index can answer them.
+
+    It used to read the whole register and filter the list in Python, which moved 54,000 rows over
+    the wire on every request and could not use an index. Same rows, same order, less work.
+    """
+    clauses, params = [], []
+    if status:
+        clauses.append("status = ?")
+        params.append(status)
+    if state:
+        clauses.append("customer_state = ?")
+        params.append(state)
+    sql = "SELECT * FROM orders"
+    if clauses:
+        sql += " WHERE " + " AND ".join(clauses)
+    return sql + " ORDER BY purchase_date", tuple(params)
+
+
 @app.get("/api/aging")
 def aging(as_of: str = "", terms: int = 30, state: str = "", status: str = "", limit: int = 50, section: str = ""):
     as_of_date = logic.parse_date(as_of) if as_of else default_as_of()
-    orders = db().query("SELECT * FROM orders ORDER BY purchase_date")
-    if state:
-        orders = [o for o in orders if o["customer_state"] == state]
-    if status:
-        orders = [o for o in orders if o["status"] == status]
+    sql, params = _orders_query(state, status)
+    orders = db().query(sql, params)
     report = logic.aging_report(orders, as_of_date, terms)
     payload = {
         "as_of": report["as_of"],
@@ -139,11 +158,8 @@ def _csv_response(rows, name, columns=None):
 @app.get("/api/aging.csv")
 def aging_csv(as_of: str = "", terms: int = 30, state: str = "", status: str = ""):
     as_of_date = logic.parse_date(as_of) if as_of else default_as_of()
-    orders = db().query("SELECT * FROM orders ORDER BY purchase_date")
-    if state:
-        orders = [o for o in orders if o["customer_state"] == state]
-    if status:
-        orders = [o for o in orders if o["status"] == status]
+    sql, params = _orders_query(state, status)
+    orders = db().query(sql, params)
     report = logic.aging_report(orders, as_of_date, terms)
     return _csv_response(report["rows"], "aging-%s.csv" % report["as_of"])
 

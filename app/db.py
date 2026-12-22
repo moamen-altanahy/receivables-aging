@@ -102,6 +102,9 @@ SCHEMA = [
     """CREATE INDEX IF NOT EXISTS orders_purchase_date_idx ON orders (purchase_date)""",
     """CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status)""",
     """CREATE INDEX IF NOT EXISTS orders_state_idx ON orders (customer_state)""",
+    # the aging report asks for one status in purchase-date order: without this it reads and sorts
+    # the whole register. scripts/explain.py measures the difference and writes it to the status page.
+    """CREATE INDEX IF NOT EXISTS orders_status_purchase_idx ON orders (status, purchase_date)""",
     """CREATE INDEX IF NOT EXISTS followups_order_idx ON followups (order_id)""",
 ]
 
