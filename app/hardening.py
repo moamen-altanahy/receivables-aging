@@ -51,28 +51,32 @@ class SecurityHeaders(BaseHTTPMiddleware):
 
 
 class CacheReads(BaseHTTPMiddleware):
-    """Lets the CDN answer repeat reads for a few minutes.
+    '''Lets the CDN answer repeat reads for a few minutes.
 
-    Reads that a visitor writes to (notes, follow-ups) and the liveness and status
-    endpoints are never cached, so a page still shows what was just saved.
-    """
+    Rule for this list: any GET whose response reflects a visitor's own write, and any
+    endpoint that is or becomes auth-scoped, belongs in SKIP. Nothing here is cached
+    publicly, because a shared cache would hand one visitor another visitor's data the
+    moment this app grows a login.
+    '''
 
-    SKIP = ("/api/health", "/api/status", "/api/notes", "/api/followups")
+    SKIP = ('/api/health', '/api/status', '/api/notes', '/api/followups')
 
     async def dispatch(self, request, call_next):
         response = await call_next(request)
         path = request.url.path
         if (
-            request.method == "GET"
+            request.method == 'GET'
             and response.status_code == 200
-            and path.startswith("/api/")
+            and path.startswith('/api/')
             and path not in self.SKIP
         ):
             response.headers.setdefault(
-                "Vercel-CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600"
+                'Vercel-CDN-Cache-Control',
+                'public, s-maxage=300, stale-while-revalidate=3600',
             )
             response.headers.setdefault(
-                "Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=600"
+                'Cache-Control',
+                'public, max-age=0, s-maxage=60, stale-while-revalidate=600',
             )
         return response
 
