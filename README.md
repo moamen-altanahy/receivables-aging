@@ -85,3 +85,11 @@ follow-up validation, and the shape of the real dataset.
 | `GET /api/orders?q=` | order search |
 | `GET /api/followups` | recorded follow-ups |
 | `POST /api/followups` | record a follow-up against an invoice |
+
+## Data and deployment
+
+The public demo runs on its own Neon project, separate from the staging database, so visitor
+traffic and staging work never share a quota or a dataset. The register is loaded with
+`python -m app.seed data/olist_2018_orders.csv` (54,011 orders); re-running it drops and rebuilds
+the table. Read endpoints under `/api/` are cached at the CDN for five minutes, except
+`/api/health`, `/api/status` and the follow-up endpoints, which are always live.
