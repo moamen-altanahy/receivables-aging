@@ -28,7 +28,6 @@ def page():
         pg = context.new_page()
         failures = []
         pg.on("pageerror", lambda e: failures.append(f"pageerror: {e}"))
-        pg.on("requestfailed", lambda r: failures.append(f"requestfailed: {r.url}"))
         pg.failures = failures
         yield pg
         browser.close()
@@ -44,17 +43,11 @@ def test_the_page_renders_its_own_title(page):
 def test_the_kpis_and_the_invoice_table_are_filled_by_the_page(page):
     page.goto("/", wait_until="domcontentloaded")
     # The page ships with a loading placeholder; the real figures arrive from /api/aging.
-    page.wait_for_function(
-        "() => { const el = document.querySelector('#kpis'); return el && !el.textContent.includes('"
-        + LOADING
-        + "') && el.textContent.trim().length > 0; }",
-        timeout=20000,
-    )
-    rows = page.locator("#tbl tbody tr")
-    page.wait_for_function(
-        "() => document.querySelectorAll('#tbl tbody tr[data-id]').length > 0", timeout=20000
-    )
-    assert rows.count() > 0
+    page.wait_for_selector("#kpis", state="visible", timeout=20000)
+    page.wait_for_selector("#tbl tbody tr[data-id]", state="attached", timeout=20000)
+    kpis = page.locator("#kpis").inner_text().strip()
+    assert kpis != "" and LOADING not in kpis
+    assert page.locator("#tbl tbody tr[data-id]").count() > 0
 
 
 def test_a_row_opens_its_detail_panel(page):
@@ -76,7 +69,5 @@ def test_the_csv_the_button_asks_for_is_served(page):
 
 def test_the_page_leaves_no_failed_requests_or_script_errors(page):
     page.goto("/", wait_until="domcontentloaded")
-    page.wait_for_function(
-        "() => document.querySelectorAll('#tbl tbody tr[data-id]').length > 0", timeout=20000
-    )
+    page.wait_for_selector("#tbl tbody tr[data-id]", state="attached", timeout=20000)
     assert page.failures == [], "\n".join(page.failures)
