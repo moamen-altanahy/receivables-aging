@@ -58,6 +58,7 @@ def main() -> None:
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
     parser.add_argument("--browser", default="browser.log")
+    parser.add_argument("--ui", default="ui-test.log")
     parser.add_argument("--integration", default="integration.log")
     parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--bench", default="", help="docs/benchmark.json from scripts/explain.py")
@@ -86,6 +87,19 @@ def main() -> None:
             e2e_passed, e2e_failed = int(match.group(1)), int(match.group(2))
 
     # The browser suite prints pytest's own summary line: "5 passed in 7.22s" (or "4 passed, 1 failed").
+    # The TypeScript unit tests report through node's TAP output: "# pass 4" and "# fail 0".
+    ui_passed = ui_failed = 0
+    if Path(args.ui).exists():
+        import re as _re_ui
+
+        ui_text = Path(args.ui).read_text()
+        ui_pass = _re_ui.search(r"# pass (\d+)", ui_text)
+        ui_fail = _re_ui.search(r"# fail (\d+)", ui_text)
+        if ui_pass:
+            ui_passed = int(ui_pass.group(1))
+        if ui_fail:
+            ui_failed = int(ui_fail.group(1))
+
     browser_passed = browser_failed = 0
     if Path(args.browser).exists():
         import re as _re_browser
@@ -120,10 +134,11 @@ def main() -> None:
             "integration": integration_passed,
             "e2e": e2e_passed,
             "browser": browser_passed,
+            "ui": ui_passed,
             # total is every test the runners reported, so passed + failed == total always
-            "total": passed + integration_passed + e2e_passed + browser_passed + failed + e2e_failed + browser_failed,
-            "passed": passed + integration_passed + e2e_passed + browser_passed,
-            "failed": failed + e2e_failed + browser_failed,
+            "total": passed + integration_passed + e2e_passed + browser_passed + ui_passed + failed + e2e_failed + browser_failed + ui_failed,
+            "passed": passed + integration_passed + e2e_passed + browser_passed + ui_passed,
+            "failed": failed + e2e_failed + browser_failed + ui_failed,
             # a count without the names is half honest: these are the tests that failed
             "failedNames": failed_names[:20],
             "failedNamesTotal": len(failed_names),

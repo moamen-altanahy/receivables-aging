@@ -4,6 +4,7 @@ import io
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
@@ -16,8 +17,14 @@ from . import perf
 from .db import Database, init_db
 from .ui import PAGE
 from fastapi.middleware.gzip import GZipMiddleware
+from pathlib import Path
 
 app = FastAPI(title="أعمار الفواتير وأولويات التحصيل", docs_url="/docs", redoc_url=None)
+
+# The dashboard's browser code is TypeScript compiled to app/static; the page loads it as a module.
+_STATIC = Path(__file__).resolve().parent / "static"
+if _STATIC.is_dir():
+    app.mount("/static", StaticFiles(directory=str(_STATIC)), name="static")
 
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/followups",))
