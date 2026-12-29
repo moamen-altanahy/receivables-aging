@@ -58,7 +58,7 @@ def main() -> None:
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
     parser.add_argument("--browser", default="browser.log")
-    parser.add_argument("--ui", default="ui-test.log")
+    parser.add_argument("--ui", default="")
     parser.add_argument("--integration", default="integration.log")
     parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--bench", default="", help="docs/benchmark.json from scripts/explain.py")
@@ -89,7 +89,7 @@ def main() -> None:
     # The browser suite prints pytest's own summary line: "5 passed in 7.22s" (or "4 passed, 1 failed").
     # The TypeScript unit tests report through node's TAP output: "# pass 4" and "# fail 0".
     ui_passed = ui_failed = 0
-    if Path(args.ui).exists():
+    if args.ui and Path(args.ui).exists():
         import re as _re_ui
 
         ui_text = Path(args.ui).read_text()
