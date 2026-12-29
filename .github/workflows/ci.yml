@@ -65,10 +65,19 @@ jobs:
             exit 1
           }
       - name: Tests with coverage
+        # A failure is printed and raised as an annotation, so it can be read without the job log.
         run: |
-          coverage run -m pytest -q -m "not integration and not browser" --junitxml=junit.xml
-          coverage json -o coverage.json
-          coverage report --fail-under=70
+          set +e
+          coverage run -m pytest -q -m "not integration and not browser" --junitxml=junit.xml 2>&1 | tee pytest.log
+          code=${PIPESTATUS[0]}
+          coverage json -o coverage.json || true
+          coverage report --fail-under=70 || code=1
+          if [ "$code" -ne 0 ]; then
+            grep -E '^FAILED|^E  |Error' pytest.log | head -15 | while IFS= read -r line; do
+              echo "::error title=pytest::${line//\%/%25}"
+            done
+          fi
+          exit "$code"
       - name: Start the app
         run: |
           uvicorn app.main:app --host 127.0.0.1 --port 3000 > /tmp/app.log 2>&1 &
