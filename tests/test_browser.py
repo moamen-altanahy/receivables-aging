@@ -10,7 +10,8 @@ import os
 import pytest
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
-TITLE = "أعمار الفواتير وأولويات التحصيل"
+TITLE_EN = "Invoice ageing and collection priorities"
+TITLE_AR = "أعمار الفواتير وأولويات التحصيل"
 LOADING = "جارٍ"
 
 pytestmark = pytest.mark.browser
@@ -36,8 +37,14 @@ def page():
 def test_the_page_renders_its_own_title(page):
     response = page.goto("/", wait_until="domcontentloaded")
     assert response is not None and response.status == 200
-    assert TITLE in page.title()
+    # The page opens in English; the Arabic title is still served behind the switch.
+    assert TITLE_EN in page.title()
     page.wait_for_selector("#kpis", state="attached")
+
+
+def test_the_arabic_title_is_still_there_behind_the_switch(page):
+    page.goto("/?lang=ar", wait_until="domcontentloaded")
+    assert TITLE_AR in page.title()
 
 
 def test_the_kpis_and_the_invoice_table_are_filled_by_the_page(page):

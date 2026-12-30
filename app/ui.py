@@ -1,9 +1,9 @@
 PAGE = """<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أعمار الفواتير وأولويات التحصيل</title>
+<title>Invoice ageing and collection priorities</title>
 <style>
   :root { --ink:#1a1320; --muted:#6b6072; --line:#e6e0ea; --bg:#f7f5f9; --card:#fff; --brand:#6b2d8f; --brand2:#8b46b5; --warn:#b23a2a; --good:#1a7f4b; --amber:#a9761a; }
   * { box-sizing:border-box; }
@@ -55,6 +55,9 @@ PAGE = """<!doctype html>
   #toast { position:fixed; inset-inline:0; bottom:16px; display:flex; justify-content:center; pointer-events:none; z-index:9; }
   #toast div { background:#1a1320; color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; }
   #toast div.on { opacity:.95; }
+  html[dir="ltr"] th, html[dir="ltr"] td { text-align:left; }
+  .langswitch { background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.45); border-radius:999px; padding:6px 12px; font-size:12.5px; cursor:pointer; }
+  .langswitch:hover { background:rgba(255,255,255,.32); }
   @media (max-width:640px) {
     #tbl thead { display:none; }
     #tbl, #tbl tbody, #tbl tr, #tbl td { display:block; width:100%; }
@@ -68,6 +71,7 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <header>
+  <button class="langswitch" id="btn-lang" type="button" aria-label="Switch the interface language">العربية</button>
   <h1>أعمار الفواتير وأولويات التحصيل</h1>
   <p>سجل فواتير حقيقي: كل فاتورة بتاريخها ومبلغها وحالتها، مقسّمة إلى شرائح أعمار، ومرتّبة بأولوية التحصيل = المبلغ × أيام التأخر.</p>
 </header>
@@ -111,6 +115,7 @@ PAGE = """<!doctype html>
   البيانات: <span id="src">…</span><br>
   تاريخ الفاتورة = تاريخ الشراء في البيانات، وتاريخ الاستحقاق = تاريخ الفاتورة + مهلة السداد، والتسوية = تاريخ التسليم. الأولوية = المبلغ × أيام التأخر.
 </footer>
+<script src='/static/i18n.js'></script>
 <script type='module' src='/static/app.js'></script>
 </body>
 </html>
