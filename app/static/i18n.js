@@ -1,9 +1,9 @@
+"use strict";
 /**
  * The interface's language. English is the default; Arabic is one click away and is the
  * original text of every string. Translation is whole phrase only, and never inside an
  * element marked data-raw: that is what the data says, not what the interface says.
  */
-import { setNumberLocale } from "./format";
 (function () {
     const EN = {
         "أعمار الفواتير وأولويات التحصيل": "Invoice ageing and collection priorities",
@@ -195,7 +195,7 @@ import { setNumberLocale } from "./format";
         timer = window.setTimeout(run, 20);
     }
     function paint() {
-        setNumberLocale(LANG);
+        window.__numLocale = LANG === "ar" ? "ar-EG" : "en-US";
         document.documentElement.lang = LANG;
         document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
         document.title = LANG === "ar" ? AR_TITLE : EN_TITLE;

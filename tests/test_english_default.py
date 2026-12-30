@@ -7,6 +7,8 @@ right with no Arabic left behind, and Arabic right to left with the Arabic text 
 import os
 import re
 
+ARABIC_DIGITS = re.compile(r"[\u0660-\u0669]")
+
 import pytest
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
@@ -114,3 +116,18 @@ def test_the_served_page_declares_english_and_keeps_the_arabic_switch():
     assert "data-raw" in js
     # the project keeps every script out of the page: the layer is served as its own file
     assert "<script src='/static/i18n.js'></script>" in text
+
+
+def test_the_english_screen_counts_in_western_digits(browser_page):
+    browser_page.goto("/?lang=en", wait_until="domcontentloaded")
+    browser_page.wait_for_timeout(1500)
+    # The formatter is a module export, not a global, so the evidence is the rendered screen.
+    body = browser_page.locator("body").inner_text()
+    assert not ARABIC_DIGITS.search(body), "the English screen is counting in Arabic-Indic digits"
+
+
+def test_the_arabic_screen_counts_in_arabic_digits(browser_page):
+    browser_page.goto("/?lang=ar", wait_until="domcontentloaded")
+    browser_page.wait_for_timeout(1500)
+    body = browser_page.locator("body").inner_text()
+    assert ARABIC_DIGITS.search(body), "Arabic mode is still counting in Western digits"

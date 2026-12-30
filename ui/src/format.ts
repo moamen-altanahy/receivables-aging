@@ -12,13 +12,12 @@ export interface Filters {
  * The language provider sets this once, so every amount on the screen changes with the switch
  * instead of keeping the other language's numerals.
  */
-let numberLocale = "en-US";
-export function setNumberLocale(lang: string): void {
-  numberLocale = lang === "ar" ? "ar-EG" : "en-US";
-}
+// The language module is served as a plain script and this one as a module, so the chosen
+// locale travels on the window rather than through an import.
+const numberLocale = (): string => (globalThis as any).__numLocale || "en-US";
 
 export function fmt(value: number | null | undefined): string {
-  return (value || 0).toLocaleString(numberLocale, { maximumFractionDigits: 0 });
+  return (value || 0).toLocaleString(numberLocale(), { maximumFractionDigits: 0 });
 }
 
 export function money(value: number | null | undefined): string {
