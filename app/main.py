@@ -21,6 +21,20 @@ from pathlib import Path
 
 app = FastAPI(title="أعمار الفواتير وأولويات التحصيل", docs_url="/docs", redoc_url=None)
 
+
+# Fluid CPU is spent on every request that reaches a function. The portfolio and our own monitors
+# ask these two endpoints the same question over and over, and the answer is the same for minutes,
+# so let the edge answer it instead of waking a function: a cached response is no CPU at all.
+_CACHEABLE = ("/api/status", "/api/health")
+
+
+@app.middleware("http")
+async def cache_the_status_answers(request, call_next):
+    response = await call_next(request)
+    if request.method == "GET" and request.url.path in _CACHEABLE and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    return response
+
 # The dashboard's browser code is TypeScript compiled to app/static; the page loads it as a module.
 _STATIC = Path(__file__).resolve().parent / "static"
 if _STATIC.is_dir():
