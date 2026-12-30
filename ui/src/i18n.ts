@@ -3,6 +3,7 @@
  * original text of every string. Translation is whole phrase only, and never inside an
  * element marked data-raw: that is what the data says, not what the interface says.
  */
+import { setNumberLocale } from "./format";
 (function (): void {
   const EN: Record<string, string> = {
   "أعمار الفواتير وأولويات التحصيل": "Invoice ageing and collection priorities",
@@ -124,7 +125,7 @@
   }
 
   const q = new URLSearchParams(location.search).get("lang");
-  let LANG = (q || cookie("recv_lang") || "en").toLowerCase();
+let LANG = (q || cookie("recv_lang") || "en").toLowerCase();
   if (LANG !== "ar") LANG = "en";
   if (q) document.cookie = "recv_lang=" + LANG + ";path=/;max-age=31536000;samesite=lax";
   const AR_TITLE = "أعمار الفواتير وأولويات التحصيل";
@@ -173,6 +174,7 @@
     timer = window.setTimeout(run, 20);
   }
   function paint(): void {
+    setNumberLocale(LANG);
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
     document.title = LANG === "ar" ? AR_TITLE : EN_TITLE;

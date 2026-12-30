@@ -1,6 +1,15 @@
 /** Formatting and DOM helpers, kept free of the panels so they can be unit tested. */
+/**
+ * Digits follow the language: English reads Western digits, Arabic reads Arabic-Indic ones.
+ * The language provider sets this once, so every amount on the screen changes with the switch
+ * instead of keeping the other language's numerals.
+ */
+let numberLocale = "en-US";
+export function setNumberLocale(lang) {
+    numberLocale = lang === "ar" ? "ar-EG" : "en-US";
+}
 export function fmt(value) {
-    return (value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+    return (value || 0).toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 }
 export function money(value) {
     return '<span dir="ltr">R$ ' + fmt(value) + "</span>";
