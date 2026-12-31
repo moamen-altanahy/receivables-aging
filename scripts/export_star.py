@@ -27,8 +27,8 @@ DEFAULT_OUT = ROOT / "data" / "star"
 FILES: list[tuple[str, str]] = [
     ("dim_date", """
         SELECT d AS date_key,
-               CAST(SUBSTR(d, 1, 4) AS INTEGER) AS year,
-               CAST(SUBSTR(d, 6, 2) AS INTEGER) AS month_num
+               CAST(NULLIF(SUBSTR(d, 1, 4), '') AS INTEGER) AS year,
+               CAST(NULLIF(SUBSTR(d, 6, 2), '') AS INTEGER) AS month_num
         FROM (SELECT purchase_date AS d FROM orders WHERE purchase_date IS NOT NULL
               UNION SELECT delivered_date FROM orders WHERE delivered_date IS NOT NULL
               UNION SELECT estimated_date FROM orders WHERE estimated_date IS NOT NULL
@@ -41,12 +41,7 @@ FILES: list[tuple[str, str]] = [
     ("fact_order", """
         SELECT o.order_id, o.purchase_date AS date_key, o.delivered_date AS delivered_date_key,
                o.estimated_date AS estimated_date_key, o.customer_state AS state, o.customer_city,
-               o.status, o.payment_type, o.items, o.price, o.freight, o.amount,
-               CASE WHEN o.delivered_date IS NOT NULL
-                    THEN CAST(julianday(o.delivered_date) - julianday(o.purchase_date) AS INTEGER)
-               END AS days_to_deliver,
-               CASE WHEN o.delivered_date IS NOT NULL AND o.estimated_date IS NOT NULL
-                     AND o.delivered_date > o.estimated_date THEN 1 ELSE 0 END AS delivered_late
+               o.status, o.payment_type, o.items, o.price, o.freight, o.amount
         FROM orders o ORDER BY o.purchase_date, o.order_id
     """),
     ("fact_followup", """
@@ -69,12 +64,32 @@ EMPTY_HEADERS = {
 }
 
 
+def _days_between(start, end):
+    """Whole days between two ISO dates, or None. Computed here, not in SQL: SQLite and Postgres
+    spell date arithmetic differently, and this has to answer the same on both."""
+    if not start or not end:
+        return None
+    from datetime import date
+
+    try:
+        return (date.fromisoformat(str(end)[:10]) - date.fromisoformat(str(start)[:10])).days
+    except ValueError:
+        return None
+
+
 def export(db: Database, out: Path) -> dict:
     """Write every file above and return the row count written for each."""
     out.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
     for name, sql in FILES:
         rows = db.query(sql)
+        if name == "fact_order":
+            for row in rows:
+                row["days_to_deliver"] = _days_between(row.get("date_key"), row.get("delivered_date_key"))
+                row["delivered_late"] = int(
+                    bool(row.get("delivered_date_key") and row.get("estimated_date_key")
+                         and str(row["delivered_date_key"]) > str(row["estimated_date_key"]))
+                )
         with open(out / f"{name}.csv", "w", newline="", encoding="utf-8") as fh:
             writer = csv.writer(fh)
             if rows:
