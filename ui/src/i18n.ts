@@ -161,10 +161,31 @@ let LANG = (q || cookie("recv_lang") || "en").toLowerCase();
     }
   }
 
+  /**
+   * Arabic counts in Arabic-Indic digits, including the labels the server writes into the page
+   * ("15 يوم", "1-30 يوم"), which never pass through the number formatter. Figures the formatter
+   * already produced are Arabic-Indic and are left alone; text the data owns is skipped.
+   */
+  const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function arabicDigits(): void {
+    if (LANG !== "ar" || !document.body) return;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n = w.nextNode();
+    while (n !== null) {
+      const p = n.parentNode as HTMLElement | null;
+      const t = n.nodeValue;
+      if (t && /[0-9]/.test(t) && p && p.nodeName !== "SCRIPT" && p.nodeName !== "STYLE" && p.nodeName !== "INPUT" && p.nodeName !== "TEXTAREA" && !(p.closest && p.closest("[data-raw]"))) {
+        n.nodeValue = t.replace(/[0-9]/g, (d) => AR_DIGITS.charAt(+d));
+      }
+      n = w.nextNode();
+    }
+  }
+
   let busy = false;
   let timer: number | undefined;
   function run(): void {
-    if (LANG !== "en" || busy) return;
+    if (LANG !== "en") { arabicDigits(); return; }
+    if (busy) return;
     busy = true;
     try { translateDom(); } finally { setTimeout(function (): void { busy = false; }, 0); }
   }
