@@ -67,6 +67,9 @@ def test_the_committed_files_have_the_columns_the_export_writes(exported):
     """A row count moves as the register grows; the shape is what has to stay true."""
     counts, path = exported
     committed = Path(__file__).resolve().parents[1] / "data" / "star"
+    def header(file):
+        with open(file, newline="", encoding="utf-8") as fh:
+            return next(csv.reader(fh))
+
     for name in counts:
-        shipped = _read(committed / f"{name}.csv")
-        assert list(shipped[0].keys()) == list(_read(path / f"{name}.csv")[0].keys()), f"data/star/{name}.csv has the wrong columns"
+        assert header(committed / f"{name}.csv") == header(path / f"{name}.csv"), f"data/star/{name}.csv has the wrong columns"
