@@ -1,0 +1,119 @@
+{
+  "slug": "receivables-aging",
+  "title": {
+    "en": "Receivables: 54,011 orders, what is late, and where",
+    "ar": "المستحقات: 54,011 أوردر، المتأخر، وفي أي ولاية"
+  },
+  "sub": {
+    "en": "Order value, delivery delay and status from the orders table, with the state and status dimensions joined.",
+    "ar": "قيمة الأوردر والتأخير والحالة من جدول الأوردرات، مع جدول الولايات والحالات."
+  },
+  "fact": "fact_order.csv",
+  "measure": "amount",
+  "measure_label": {
+    "en": "order value",
+    "ar": "قيمة الأوردر"
+  },
+  "date_key": "date_key",
+  "series_label": {
+    "en": "order value by month",
+    "ar": "قيمة الأوردرات بالشهر"
+  },
+  "bars": {
+    "dim": "state",
+    "value": "amount",
+    "top": 8
+  },
+  "bars_label": {
+    "en": "order value by state",
+    "ar": "قيمة الأوردرات بالولاية"
+  },
+  "slices": {
+    "col": "status",
+    "value": "amount"
+  },
+  "slices_label": {
+    "en": "by status",
+    "ar": "حسب الحالة"
+  },
+  "kpis": [
+    {
+      "kind": "count",
+      "of": "order_id",
+      "label": {
+        "en": "orders",
+        "ar": "أوردر"
+      }
+    },
+    {
+      "kind": "sum",
+      "col": "amount",
+      "label": {
+        "en": "order value",
+        "ar": "قيمة الأوردرات"
+      }
+    },
+    {
+      "kind": "ratio",
+      "col": "delivered_late",
+      "label": {
+        "en": "delivered late",
+        "ar": "اتسلّم متأخر"
+      },
+      "fmt": "pct"
+    },
+    {
+      "kind": "mean",
+      "col": "days_to_deliver",
+      "label": {
+        "en": "average days",
+        "ar": "متوسط الأيام"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "state",
+      "label": {
+        "en": "states",
+        "ar": "ولاية"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "order_id",
+      "state",
+      "status",
+      "amount",
+      "days_to_deliver"
+    ],
+    "sort": "days_to_deliver",
+    "n": 8
+  },
+  "labels": {
+    "order_id": {
+      "en": "order",
+      "ar": "الأوردر"
+    },
+    "state": {
+      "en": "state",
+      "ar": "الولاية"
+    },
+    "status": {
+      "en": "status",
+      "ar": "الحالة"
+    },
+    "amount": {
+      "en": "value",
+      "ar": "القيمة"
+    },
+    "days_to_deliver": {
+      "en": "days",
+      "ar": "أيام"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  }
+}
