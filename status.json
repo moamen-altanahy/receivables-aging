@@ -1,17 +1,18 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-27T19:07:57.694586+00:00",
-  "commit": "e91e0494102b1939df7e4d1127049e478606da3b",
+  "generatedAt": "2026-12-30T19:41:53.163962+00:00",
+  "commit": "39e1802fbd86d947d965e673adfabbc78d568bce",
   "branch": "main",
-  "runId": "52157104579",
-  "runUrl": "https://github.com/moamen-altanahy/receivables-aging/actions/runs/52157104579",
+  "runId": "52825667882",
+  "runUrl": "https://github.com/moamen-altanahy/receivables-aging/actions/runs/52825667882",
   "tests": {
-    "unit": 51,
+    "unit": 56,
     "integration": 4,
     "e2e": 18,
-    "browser": 5,
-    "total": 78,
-    "passed": 78,
+    "browser": 6,
+    "ui": 4,
+    "total": 88,
+    "passed": 88,
     "failed": 0,
     "failedNames": [],
     "failedNamesTotal": 0
@@ -23,14 +24,14 @@
     "tablesMatched": 5
   },
   "coverage": {
-    "statements": 81.9,
-    "branches": 81.9,
-    "functions": 81.9,
-    "lines": 81.9
+    "statements": 78.5,
+    "branches": 78.5,
+    "functions": 78.5,
+    "lines": 78.5
   },
   "load": {
-    "p95Ms": 454.6,
-    "p50Ms": 75,
+    "p95Ms": 285.6,
+    "p50Ms": 54.1,
     "requests": 300,
     "concurrency": 15,
     "errors": 0
@@ -39,12 +40,12 @@
     "label": "the aging report filtered by status (shipped, about 1 in 100 orders)",
     "query": "SELECT * FROM orders WHERE status = %s ORDER BY purchase_date",
     "rows": 216044,
-    "withIndexMs": 3.91,
-    "withoutIndexMs": 21.07,
-    "speedup": 5.4,
+    "withIndexMs": 2.35,
+    "withoutIndexMs": 13.47,
+    "speedup": 5.7,
     "planWithIndex": "Index Scan",
     "planWithoutIndex": "Seq Scan",
-    "measuredAt": "2026-12-27T19:07:51Z"
+    "measuredAt": "2026-12-30T19:41:49Z"
   },
   "whatsNew": [
     "صفحة حالة داخل التطبيق: عدد الاختبارات والتغطية وآخر تشغيل للبناء وزمن الاستجابة المقاس، كلها من تشغيل حقيقي.",
