@@ -115,5 +115,14 @@
   "foot": {
     "en": "",
     "ar": ""
+  },
+  "translations": {
+    "delivered": "تم التسليم",
+    "shipped": "تم الشحن",
+    "canceled": "ملغي",
+    "created": "منشأ",
+    "invoiced": "مفوتر",
+    "processing": "قيد المعالجة",
+    "unavailable": "غير متاح"
   }
 }
