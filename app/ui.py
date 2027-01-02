@@ -3,6 +3,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='17' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
 <title>Invoice ageing and collection priorities</title>
 <style>
   :root { --ink:#1a1320; --muted:#6b6072; --line:#e6e0ea; --bg:#f7f5f9; --card:#fff; --brand:#6b2d8f; --brand2:#8b46b5; --warn:#b23a2a; --good:#1a7f4b; --amber:#a9761a; }
